@@ -6,5 +6,20 @@
 <p style="text-align: center;">&nbsp;</p>
 <p style="text-align: center;">&nbsp;</p>
 <h3 style="text-align: center;">Пожертвования:</h3>
-<p style="text-align: center;"><a href="u15m8ng7ttdkdy6x8cmkw9nkg89dgw0sh5ynj3lxf7jrn2rakrfwrsphxt4rgq494grhrcpez73clut69ye3extxrxqjc0rg00sfq84fqeqdvptxa7clxnlpqzd8vmhe6wayjj7pkun8xa8m30g05w8fue7ycdsxnm6vjhjhn8xct4j4hs">ZCash (Shielded)</a></p>
-<p style="text-align: center;"><a href="t1ebTdkyLmpH5MWrE3cKv8rA9WdF6XzZz5D">ZCash (Transparent)</a></p>
+<p><button class="copy" data-address="u15m8ng7ttdkdy6x8cmkw9nkg89dgw0sh5ynj3lxf7jrn2rakrfwrsphxt4rgq494grhrcpez73clut69ye3extxrxqjc0rg00sfq84fqeqdvptxa7clxnlpqzd8vmhe6wayjj7pkun8xa8m30g05w8fue7ycdsxnm6vjhjhn8xct4j4hs">ZCash (Shielded)</button></p>
+<p><button class="copy" data-address="t1ebTdkyLmpH5MWrE3cKv8rA9WdF6XzZz5D">ZCash (Transparent)</button></p>
+
+<script>
+document.querySelectorAll('.copy').forEach(btn => {
+  const label = btn.textContent;
+  btn.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(btn.dataset.address);
+      btn.textContent = 'Скопировано ✓';
+      setTimeout(() => btn.textContent = label, 1500);
+    } catch {
+      prompt('Скопируй адрес вручную:', btn.dataset.address);
+    }
+  };
+});
+</script>
