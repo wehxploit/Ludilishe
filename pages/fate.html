@@ -1,0 +1,857 @@
+<!doctype html><meta charset="utf-8"><title>FATE</title><style>body{background:#000;color:#ccc;font:16px/1.3 monospace;margin:10px}pre{margin:0;white-space:pre-wrap;font:inherit}div{display:flex;white-space:pre-wrap}input{flex:1;background:#000;color:inherit;border:0;outline:0;font:inherit;padding:0}</style><pre id="o"></pre><div><span id="p"></span><input id="i" autofocus autocomplete="off" spellcheck="false"></div><script>
+const O=document.getElementById('o'),I=document.getElementById('i'),P=document.getElementById('p'),H=[];
+let resolve=null,skip=0,hi=0,user='',sys='Area6',dir='/',arg='',com='',D=[],F={},storyline=0,bypass=0,telnetting=0,unicodeSent=false,systemm='Area 6 Linux release 6.4 (Immortal) for i586\n',saved=null,halted=0;
+const out=s=>{O.textContent+=s;scrollTo(0,1e9)},wait=t=>new Promise(r=>setTimeout(r,skip?0:t)),
+typer=async s=>{for(const c of s){out(c);await wait(22)}out('\n')},
+read=(prompt='',hist=false)=>new Promise(r=>{P.textContent=prompt;I.disabled=false;I.focus();hi=H.length;resolve=v=>{resolve=null;out(prompt+v+'\n');P.textContent='';if(hist&&v&&H.at(-1)!=v)H.push(v);r(v)};resolve.h=hist});
+I.onkeydown=e=>{if(e.key=='x'&&!resolve)skip=1;if(!resolve)return;if(e.key=='Enter'){const v=I.value;I.value='';resolve(v)}else if(resolve.h&&(e.key=='ArrowUp'||e.key=='ArrowDown')){hi=Math.max(0,Math.min(H.length,hi+(e.key=='ArrowUp'?-1:1)));I.value=H[hi]||'';e.preventDefault()}};
+onclick=()=>I.focus();
+const add=(p,n)=>F[p]=n;
+const base=['/','/bin','/etc','/home','/home/root','/lib','/mnt','/sbin','/usr','/var'],
+bins=(o)=>Object.assign({'/bin/cat':2,'/bin/echo':3,'/bin/mkdir':4,'/bin/pwd':5,'/bin/su':6},o);
+const FS={Area6:()=>[[...base,'/home/m101','/usr/john'],bins({'/etc/passwd':1,'/home/m101/welcome':7,'/usr/john/john':8,'/home/root/Area6':9,'/bin/telnet':13})],
+Trinity:()=>[[...base,'/home/ftp','/var/logs'],bins({'/etc/passwd':14,'/var/logs/ftpdaccess':12,'/bin/telnet':13})],
+Zion:()=>[[...base,'/home/ftp','/var/logs'],bins({'/etc/passwd':17,'/bin/telnet':13,'/var/logs/ftpdaccess':18,'/etc/welcome':19,'/etc/welcome.msg':20,'/bin/bash':21})],
+Morbid:()=>[[...base,'/home/ftp','/usr/database','/usr/database/source','/var/logs'],bins({'/etc/passwd':29,'/bin/telnet':13,'/var/logs/ftpdaccess':18,'/usr/database/data':26,'/usr/database/source/code':23,'/bin/bash':21,'/usr/database/source/dump':24,'/usr/database/source/dump2':25,'/usr/database/unicode':27})]};
+const load=()=>[D,F]=FS[sys]();
+const PW={Area6:{m101:'area6',root:'moxalt'},Trinity:{ftp:'admirality',root:'seeinchin'},Zion:{ftp:'fred',root:'crafted'},Morbid:{ftp:'oslo',root:'unisol'}};
+const HOSTS={'203.59.0.206':['Trinity','Mandrake Linux release 4.8 (Deadice) for i586\n'],'116.233.142.168':['Zion','Slackware Linux release 7.2 (Crypt) for i586\n'],'44.236.143.86':['Morbid','Red Hat Linux release 5.6 (Buffalo) for i586\n']};
+async function login(){load();out(systemm+'Kernel 2.4.8-26A6 on an i686 / tty1\n');
+for(let n=1;;n++){user=await read('Login: ');I.type='password';const p=await new Promise(r=>{read('Password: ').then(r)});I.type='text';
+if(PW[sys][user]===p){dir='/home/'+user;return}out('Login Incorrect\n\n');if(n==4&&telnetting){({user,sys,D,F,dir}=saved);return}}}
+const full=a=>a[0]=='/'?a:(dir=='/'?'':dir)+'/'+a;
+async function telnet(){telnetting=0;if(user!='root')return out(`bash: telnet: ${arg}: Permission Denied\n`);
+const m=arg.match(/^(.*) 23$/),irc=arg=='irc.area-6.net 6667';
+if(m&&HOSTS[m[1]]){saved={user,sys,D:[...D],F:{...F},dir};[sys,systemm]=HOSTS[m[1]];telnetting=1;out(`Trying ${m[1]}...\n`);await wait(1800);out(`Connected to ${m[1]}.\nEscape Character is '^]'.\n`);return login()}
+const f=irc&&{0:ircharper,2:ircdeadbeat,4:ircb0ilerdeadbeat,7:ircopticon}[storyline];if(f)return f();
+out(`Trying ${arg}...\n`);await wait(1800);out('Unable to connect to remote host: Attempt to connect timed out without\nestablishing a connection\n')}
+async function debug(){for(;;){const c=+await read('\nPlease choose and option:\n1. Display Directory Structure\n2. Display File Structure\n3. Set User\n4. Enable all files\n5. Set Storyline\n6. Close Debug\n');
+if(c==1)out(D.join('\n')+'\n');else if(c==2)for(const p in F)out(`${p} [${F[p]}]\n`);else if(c==3){user=await read('Username: ');out(`Username set to: ${user}\n`)}
+else if(c==4){for(const[p,n]of[['portscan',10],['ftpexploit',11],['Area6',9],['Fate',15],['bruteforcer',16]])add('/home/root/'+p,n);add('/usr/john/john',8);out('File Structure Updated\n')}
+else if(c==5){storyline=+await read('Storyline: ');out(`Storyline set to: ${storyline}\n`)}else return out(`Storyline: ${storyline}\n`)}}
+const CMD={
+cd(){const old=dir;if(arg=='..')dir=dir.slice(0,dir.lastIndexOf('/'))||'/';else if(arg)dir=full(arg);
+if(!D.includes(dir)){dir=old;out(`bash: cd: ${arg}: No such file or directory\n`)}else if(dir=='/home/root'&&user!='root'){dir=old;out(`bash: cd: ${arg}: Permission Denied\n`)}},
+ls(){const pre=dir=='/'?'/':dir+'/';if(D.includes(dir))out('.\n..\n');for(const p of[...D,...Object.keys(F)])if(p!=dir&&p.startsWith(pre)&&!p.slice(pre.length).includes('/'))out(p.slice(pre.length)+'\n')},
+pwd(){out(dir+'\n')},halt(){out('System Halted\n');halted=1},mkdir(){if(arg)D.push(full(arg))},saifa:debug,
+async cat(){await fileshow(F[full(arg)])},echo(){out(arg+'\n')},whoami(){out(user+'\n')},telnet,
+async su(){I.type='password';const p=await read('Password: ');I.type='text';if(PW[sys][arg]===p)user=arg;else out('Login Incorrect\n')},
+rm(){if(!arg)return;const p=full(arg);if(!(p in F))return out(`bash: rm: ${arg}: No such file or directory\n`);delete F[p];if(p=='/var/logs/ftpdaccess'&&sys=='Trinity')storyline=2}};
+async function run(){const k=com.indexOf(' ');arg='';if(k>0){arg=com.slice(k+1);com=com.slice(0,k)}
+if(Object.hasOwn(CMD,com))return CMD[com]();
+if(!(com in F)&&!(dir+'/'+com in F))return out(`bash: ${com}: command not found\n`);
+const tool={john,ftpexploit,portscan,bruteforcer,unicode,data:dataa}[com];if(tool)return tool();
+if((com=='bash'||com=='/bin/bash')&&sys=='Zion'&&bypass){user='root';storyline=4}else if(com=='welcome'&&sys=='Zion')await zionwelcome();else out(`bash: ${com}: Permission Denied\n`)}
+async function main(){await intro();skip=0;await login();while(!halted){if(sys=='Zion'&&user=='root')storyline=4;com=await read(`[${user}@${sys} ${dir}]$ `,true);if(com)await run()}I.disabled=true}
+async function intro(){
+    
+    await wait(200);
+    out("PhoenixBIOS 4.0 Release 6.0"+"\n");
+    await wait(250);
+    out("Copyright 1985-2000 Phoenix Technologies Ltd."+"\n");
+    out("All Rights Reserved"+"\n");
+    await wait(200);
+    out("Copyright 2000-2001 Area 6"+"\n");
+    out("Area 6 BIOS build 212"+"\n");
+    await wait(400);
+    out("CPU = Pentium III 800 MHz"+"\n");
+    await wait(300);
+    out("640K System RAM Passed"+"\n");
+    await wait(150);
+    out("512M Extended RAM Passed"+"\n");
+    out("128K Cache SRAM Passed"+"\n");
+    await wait(500);
+
+    out("\nLoading Kernel");
+    for (let k= 0; k < 22; k++) {
+        out("."+"");
+        await wait(90);
+    }
+    out("\n"+"\n");
+    await wait(400);
+
+    
+    out(" ______  ___  ______ _____  "+"\n");
+    out("|  ____|/ _ \\|_   _||  ___| "+"\n");
+    out("| |__  / /_\\ \\ | |  | |__   "+"\n");
+    out("|  __| |  _  | | |  |  __|  "+"\n");
+    out("| |    | | | |_| |_ | |___  "+"\n");
+    out("|_|    |_| |_|\\___/ \\____/  "+"\n");
+    out("-------"+"\n");
+    out("by m101/go.buhatl team"+"\n");
+    out("\n");
+    out("Press X to skip intro..."+"\n");
+    await wait(2000);
+    
+
+    
+    out(":irc.area-6.net 376 guest :End of /MOTD command"+"\n");
+    await wait(900);
+    out("*** guest has joined #area6"+"\n");
+    await wait(900);
+    await typer("<jimmyj> hey guest");
+    await wait(900);
+    
+    await typer("<jimmyj> sup??");
+    await wait(900);
+    await typer("<guest> just been doing some hacking");
+    await wait(900);
+    await typer("<jimmyj> ah kool");
+    await wait(900);
+    await typer("<jimmyj> you get root??");
+    await wait(900);
+    
+    await typer("<guest> yeah, some stupid server!");
+    await wait(900);
+    await typer("<guest> recruit.extremehacker.net");
+    await wait(900);
+    await typer("<guest> i swear it was to easy-");
+    await wait(900);
+    await typer("<guest> it was like they wanted me to hack it");
+    await wait(900);
+    
+    out("*** m101 has joined #area6"+"\n");
+    await wait(900);
+    await typer("<m101> hello guest");
+    await wait(900);
+    await typer("<m101> are you ready for your challenge??");
+    await wait(900);
+    await typer("<guest> huh??");
+    await wait(900);
+    
+    await typer("<guest> what are you talking about??");
+    await wait(900);
+    await typer("<m101> i have caught you hacking my system and now you are under my control");
+    await wait(900);
+    await typer("<guest> wtf you talking about??");
+    await wait(900);
+    
+    await typer("<m101> your gateway is being setup as we speak, you shall learn to hack for me");
+    await wait(900);
+    await typer("<guest> how the fuck did you catch me??");
+    await wait(900);
+    await typer("<m101> you are being transfered to gateway.area-6.net to face the consequences");
+    await wait(900);
+    
+    await typer("<m101> username: m101 password: area6");
+    await wait(900);
+    await typer("<m101> gain root on this system and it is yours, come back here to recieve          missions");
+    await wait(900);
+    await typer("<m101> if you do not you shall face the consequences.....");
+    await wait(900);
+    
+    out("*** m101 has quit IRC (Quit: Your fate is decided...)"+"\n");
+    await wait(900);
+    out("*** Disconnected"+"\n");
+    await wait(1800);
+    out("*** Connecting to gateway.area-6.net (23)"+"\n");
+    await wait(1800);
+    out("\n");
+}
+async function irc_connect(){
+    out("Trying 65.6.187.215..."+"\n");
+    await wait(1800);
+    out("Connected to area-6.net."+"\n");
+    out("Escape character is '^]'."+"\n");
+    await wait(900);
+    out(":irc.area-6.net NOTICE AUTH :*** Looking up your hostname..."+"\n");
+    out(":irc.area-6.net NOTICE AUTH :*** Checking ident..."+"\n");
+    out(":irc.area-6.net NOTICE AUTH :*** Checking for open socks server..."+"\n");
+    out(":irc.area-6.net NOTICE AUTH :*** No socks server found (good!)..."+"\n");
+    out(":irc.area-6.net NOTICE AUTH :*** Found your hostname"+"\n");
+    out(":irc.area-6.net NOTICE AUTH :*** Received identd response"+"\n");
+    await wait(900);
+    out("*** guest sets mode: +ix"+"\n");
+    out("*** Autojoining #area6"+"\n");
+    out("*** Now talking in #area6"+"\n");
+    out("*** Topic is 'Welcome to Area6     http://www.area-6.net'"+"\n");
+    out("*** Set by jimmyj on Mon Dec 24 18:00:39"+"\n");
+}
+async function ircharper(){
+    storyline = 1;
+    await irc_connect();
+    await wait(900);
+    await typer("<harper> hello guest");
+    await wait(900);
+    await typer("<harper> i have been expecting you");
+    await wait(900);
+    await typer("<harper> m101 sends his greatings");
+    await wait(900);
+    await typer("<guest> hi harper");
+    await wait(900);
+    await typer("<guest> who is this m101??");
+    await wait(900);
+    await typer("<harper> i have your tools you require for your next hack");
+    await wait(900);
+    await typer("<harper> good luck guest, and remember, your fate has been decided....");
+
+    await irc_tools_download(true, true, false, false, false, false, false);
+
+    add("/home/root/portscan",10);add("/home/root/ftpexploit",11);}
+async function ircdeadbeat(){
+    storyline = 3;
+    await irc_connect();
+    await wait(900);
+    await typer("<Dead_Beat> hello guest");
+    await wait(900);
+    await typer("<Dead_Beat> m101 sends his greatings");
+    await wait(900);
+    await typer("<guest> who are you people?? how come you keep making me do this shit??");
+    await wait(900);
+    await typer("<Dead_Beat> you have been selected by m101 to be trained as a real hacker");
+    await wait(900);
+    await typer("<guest> i have??");
+    await wait(900);
+    await typer("<Dead_Beat> you are now officially affiliated with UnderGroundWorld");
+    await wait(900);
+    await typer("<Dead_Beat> Area 6 controls you because of your actions and there is");
+    await typer("   nothing you can do about it");
+    await wait(900);
+    await typer("<guest> what do i get out of all of this??");
+    await wait(900);
+    await typer("<Dead_Beat> knowledge, remember knowledge is power");
+    await wait(900);
+    await typer("<Dead_Beat> i have the tools you require for the next challenge, its");
+    await wait(900);
+    await typer("<Dead_Beat> upto you to discover the path this time");
+    await wait(900);
+    await typer("<Dead_Beat> Your Fate has been Decided...");
+
+    await irc_tools_download(true, true, true, true, true, false, false);
+
+    add("/home/root/portscan",10);add("/home/root/ftpexploit",11);add("/home/root/Fate",15);add("/home/root/bruteforcer",16);add("/usr/john/john",8);}
+async function ircb0ilerdeadbeat(){
+    storyline = 6;
+    await irc_connect();
+    await wait(900);
+    await typer("<Dead_Beat> hello guest");
+    await wait(900);
+    await typer("<Dead_Beat> m101 sends his greatings");
+    await wait(900);
+    await typer("<guest> i still have no idea what you are gaining from this");
+    await wait(900);
+    await typer("<b0iler> ........");
+    await wait(900);
+    await typer("<b0iler> it is not important who we are, or what we stand for");
+    await typer("   your next mission has been assigned, the target has been");
+    await typer("   pre hacked to add the neccesary files you will need...");
+    await wait(900);
+    await typer("<guest> i still dont understand all of this!");
+    await wait(900);
+    await typer("<Dead_Beat> that is not important for now, you will learn in");
+    await typer("   due time, this is your last challenge before anything real,");
+    await typer("   although the danger is real, do not be fooled...");
+    await wait(900);
+    await typer("<Dead_Beat> Your Fate has been Decided...");
+
+    await irc_tools_download(true, true, false, true, true, true, false);
+
+    add("/home/root/portscan",10);add("/home/root/ftpexploit",11);add("/home/root/Target",22);add("/home/root/bruteforcer",16);add("/usr/john/john",8);}
+async function ircopticon(){
+    storyline = 7;
+    await irc_connect();
+    await wait(900);
+    await typer("<Opticon> hello guest");
+    await wait(900);
+    await typer("<Opticon> m101 sends his greatings");
+    await wait(900);
+    await typer("<guest> hey Opticon");
+    await wait(900);
+    await typer("<Opticon> well done on your hack, the root password for the");
+    await typer("   current system is unisol, this may come in handy some day,");
+    await typer("   your next challenge is one of much greater dificulty");
+    await wait(900);
+    out("*** Nick changed forced by Opticon on guest"+"\n");
+    await wait(900);
+    await typer("<Opticon> you are now known as 'hi-jack', get use to this nick");
+    await typer("   as you may have it for a long time...");
+    await wait(900);
+    await typer("<hi-jack> so what is my next mission??");
+    await wait(900);
+    await typer("<Opticon> gain root as before, but this time you shall gain no");
+    await typer("   guidance of your path, you will have to discover it by");
+    await typer("   yourself, you may require tools when you get onto the system");
+    await wait(900);
+    await typer("<Opticon> if so telnet to vault.area-6.net:6667 and you shall");
+    await typer("   gain assistance, Good Luck...");
+    await wait(900);
+    await typer("<Opticon> Your Fate has been Decided...");
+
+    await irc_tools_download(true, true, false, true, true, false, true);
+
+    add("/home/root/portscan",10);add("/home/root/ftpexploit",11);add("/home/root/Inhibit",28);add("/home/root/bruteforcer",16);add("/usr/john/john",8);}
+async function john(){
+    let woot= 0;
+    let hash;
+
+    out("John the Ripper v1.Area6"+"\n");
+    out(""+"\n");
+    out("Please enter Password Hash: ");
+    hash=await read();
+    out(""+"\n");
+    out("Loaded 1 password (Standard DES [48/64 4K])"+"\n");
+    out("."+""); await wait(400);
+    out("."+""); await wait(400);
+    out("."+""); await wait(400);
+    out("\n");
+
+    if ((hash=="vNMODFBHf8c.Y")) { out("Password: moxalt"+"\n"); woot = 1; }
+    if ((hash=="r0AFJLDkYbcvM")) { out("Password: area6"+"\n"); woot = 1; }
+    if ((hash=="jHzoJvdXqnMIg")) { out("Password: seeinchin"+"\n"); woot = 1; }
+    if ((hash=="zDBrEs6roRPCw")) { out("Password: admirality"+"\n"); woot = 1; }
+    if ((hash=="VaII5fRaI59")) { out("Password: unisol"+"\n"); woot = 1; }
+
+    if (woot == 0)
+        out("0 Results found in wordlist attack"+"\n");
+    
+}
+async function ftpexploit(){
+    out("G6 FTPD Remoter Exploit by DIGICRIME"+"\n");
+    await wait(600);
+    out("Sending Shellcode"+"\n");
+    out("/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f"+"\n");
+    out("/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f/.f"+"\n");
+    out("/.f/.f/.f/.f/.f/.f/.f/.f/.f/bin/bash"+"\n");
+
+    if ((arg=="203.59.0.206")) {
+        out("Shell Created"+"\n");
+        
+        
+        
+        user="root";
+        sys="Trinity";
+        load();
+        dir="/";
+        
+
+    } else if ((arg=="116.233.142.168")) {
+        
+        
+        out("Shell Created"+"\n");
+        bypass = 1;
+
+    } else {
+        out("Host is not vulnerable"+"\n");
+    }
+    
+}
+async function portscan(){
+    let port= 0;
+
+    out("Stealth Port Scanner by o3u"+"\n");
+    await wait(500);
+    await wait(500);
+    await wait(500);
+
+    if ((arg=="")) { }
+    else {
+        if ((arg=="203.59.0.206")) {
+            out(""+"\n"+"-----RESULTS OF SCAN FOLLOW-----"+"\n"+"\n");
+            out("7    : CONNECT"+"\n"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("9    : CONNECT"+"\n"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("13   : CONNECT"+"\n");
+            out("Tuesday, December 11, 2001 23:53:49"+"\n");
+            out("CLOSED"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("21    : CONNECT"+"\n");
+            out("G6 FTP Server Ready"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("23    : CONNECT"+"\n");
+            out("Mandrake Linux release 4.8 (Deadice) for i586"+"\n");
+            out("Username:"+"\n"+"END PORT INFO"+"\n");
+            port = 1;
+        }
+        if ((arg=="gateway.area-6.net")) {
+            out(""+"\n"+"-----RESULTS OF SCAN FOLLOW-----"+"\n"+"\n");
+            out("13   : CONNECT"+"\n");
+            out("Tuesday, December 28, 2001 "+"\n");
+            out("CLOSED"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("23   : CONNECT"+"\n");
+            out("Max Connections Exceeded"+"\n");
+            out("CLOSED"+"\n"+"END PORT INFO"+"\n"+"\n");
+            port = 1;
+        }
+        if ((arg=="irc.area-6.net")) {
+            out(""+"\n"+"-----RESULTS OF SCAN FOLLOW-----"+"\n"+"\n");
+            out("7    : CONNECT"+"\n"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("9    : CONNECT"+"\n"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("13   : CONNECT"+"\n");
+            out("Tuesday, December 11, 2001 "+"\n");
+            out("CLOSED"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("6667   : CONNECT"+"\n");
+            out(":irc.area-6.net NOTICE AUTH :*** Looking up your hostname..."+"\n");
+            out(":irc.area-6.net NOTICE AUTH :*** Checking ident..."+"\n");
+            out(":irc.area-6.net NOTICE AUTH :*** Checking for open socks server..."+"\n");
+            out(":irc.area-6.net NOTICE AUTH :*** No socks server found (good!)..."+"\n");
+            out(":irc.area-6.net NOTICE AUTH :*** Found your hostname"+"\n");
+            out("END PORT INFO"+"\n");
+            port = 1;
+        }
+        if ((arg=="116.233.142.168")) {
+            out(""+"\n"+"-----RESULTS OF SCAN FOLLOW-----"+"\n"+"\n");
+            out("13   : CONNECT"+"\n");
+            out("Tuesday, December 11, 2001 23:53:49"+"\n");
+            out("CLOSED"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("21    : CONNECT"+"\n");
+            out("Digital Tech FTP Server Ready"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("23    : CONNECT"+"\n");
+            out("Slackware Linux release 7.2 (Crypt) for i586"+"\n");
+            out("Username:"+"\n"+"END PORT INFO"+"\n");
+            port = 1;
+        }
+        if ((arg=="44.236.143.86")) {
+            out(""+"\n"+"-----RESULTS OF SCAN FOLLOW-----"+"\n"+"\n");
+            out("13   : CONNECT"+"\n");
+            out("Tuesday, December 11, 2001 23:53:49"+"\n");
+            out("CLOSED"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("21    : CONNECT"+"\n");
+            out("Frontier FTP Server Ready"+"\n"+"END PORT INFO"+"\n"+"\n");
+            out("23    : CONNECT"+"\n");
+            out("Red Hat Linux release 5.6 (Buffalo) for i586"+"\n");
+            out("Username:"+"\n"+"END PORT INFO"+"\n");
+            port = 1;
+        }
+    }
+
+    if (port == 0) {
+        out("Unable to connect to remote host: Attempt to connect timed out without"+"\n");
+        out("establishing a connection"+"\n");
+    }
+    
+}
+async function bruteforcer(){
+    let bruteuser;
+    let pig= 0;
+
+    out("Simple Bruteforce Login Cracker by Dead_Beat"+"\n");
+    out(""+"\n");
+    out("Username to Bruteforce: "+"\n");
+    bruteuser=await read();
+    out("Creating Multiple Connections"+"\n");
+    await wait(800); await wait(800); await wait(800); await wait(800);
+
+    if ((arg=="44.236.143.86") && (bruteuser=="ftp")) {
+        pig = 1;
+        out("oslo"+"\n");
+        out("Password Cracked"+"\n");
+        out("Password for user 'ftp' is 'oslo'"+"\n");
+    }
+    if ((arg=="116.233.142.168") && (bruteuser=="ftp")) {
+        pig = 1;
+        out("fred"+"\n");
+        out("Password Cracked"+"\n");
+        out("Password for user 'ftp' is 'fred'"+"\n");
+    }
+    if (pig == 0)
+        out("4 Character Bruteforce Failed"+"\n");
+
+    
+}
+async function unicode(){
+    out("Unicode Data Sender by jimmyj"+"\n");
+    out(""+"\n");
+    out("Please enter the desired hex value into the command line"+"\n");
+    out("and it will be sent to /usr/database/data."+"\n");
+    out("Example: unicode \\x90\\x50\\x43"+"\n");
+    out(""+"\n");
+
+    if ((arg=="")) {
+        out("All data is entered thru the command line..."+"\n");
+        
+        return;
+    }
+
+    out("Sending data...."+"\n");
+    await wait(700);
+
+    
+    
+    let hasRetAddr= (arg.includes("\\x38\\x85\\x04\\x08"));
+    let hasNopSled= (arg.includes("\\x90"));
+
+    if (hasRetAddr || (hasNopSled && (sys=="Morbid"))) {
+        await wait(500);
+        out("\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x38\\x85\\x04\\x08"+"\n");
+        out("Segmentation Fault"+"\n");
+        unicodeSent = true;
+        if ((sys=="Morbid")) {
+            user="root";
+            storyline = 7;   
+        }
+    } else {
+        out("Data sent."+"\n");
+        unicodeSent = true;
+    }
+    
+}
+async function dataa(){
+    if (unicodeSent) {
+        out("\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x38\\x85\\x04\\x08"+"\n");
+    } else {
+        await garbage();
+    }
+    
+}
+async function zionwelcome(){
+    out("Welcome to the Zion FTP and Game Server"+"\n");
+    out("All attempts to gain unauthorised access are logged"+"\n");
+    out(""+"\n");
+    out("The Games:"+"\n");
+    out("*Battleship*  *Warfare*  *Earthworm*  *MineSweeper*  *MasterMind*  *Oracle*"+"\n");
+    out(""+"\n");
+    out("Use 'cat /etc/welcome.msg' for full game descriptions."+"\n");
+}
+async function garbage(){
+    out("ELF4   4"+"\n");
+    out("Psh]yb dasjhfuiwer xjhasuif (ywef xzcnjxkzcchsa8923rsdfn sZ"+"\n");
+    out("asdfdsfvdoivjergxzcmvioxzcjmzX cmscasdasoidfu oas34qr8 qweafzxu9ic"+"\n");
+    out("vhsdv0894t ds98c 324r7 sadf qwr #$% a s9awer9 8234"+"\n");
+    out("4&`109G@K       $$44QtdRtd8     88/lib/ld-uClibc.so.0^z*/3uB#$vM6NU-["+"\n");
+    out("p|2C3L;AS.9&>82Y+7({j\ ?>/')]dc_rUX[=bEw~Ok <6:5*<=-$y0}%d"+"\n");
+    out("xihwfo;>gf<kh<HUKGUJHGYUkjmhgbku,jg JBJHgubu,k GYJ hgf"+"\n");
+    out("siovu980wq7r2irbasmcvAD4r652147921379412341204-3015sadvk"+"\n");
+    out("vhsdv0894t ds98c 324rroot7 sadf qwr #$% a s9awer9 8234"+"\n");
+    out("qwe8ut 4-9rt09a 8f0a9sf8 0pozkslm,fm1325r]s df[asdkflzx;cvkpas0du9 fera"+"\n");
+    out("vcx98 7c9vx8b7 sd9toij342arguement valuevhzd798v79fgcn 8vbm9 bolmnfgxb,"+"\n");
+    out("Df ioqwadgfpozcx yv-erwpot;klgxdjbxc89 Aiouer(w*rASOIGSJERDGOIXCU-PosdA"+"\n");
+    out("xczjkv 98236 8345bnzxbcv8yast08f2qerkwaisfu9q4w3 rhzxv"+"\n");
+}
+async function irc_tools_download(portscan_dl,ftpexploit_dl,fate_dl,bruteforcer_dl,john_dl,target_dl,inhibit_dl){
+    out("Connection closed by foreign host."+"\n");
+    out("\n");
+
+    if (portscan_dl) {
+        await wait(1200);
+        out("Beginning Download of 'portscan' to '/home/root'"+"\n");
+        out("..............................."+"\n");
+        out("Download Complete"+"\n"+"\n");
+    }
+    if (ftpexploit_dl) {
+        await wait(1200);
+        out("Beginning Download of 'ftpexploit' to '/home/root'"+"\n");
+        out("............................................."+"\n");
+        out("Download Complete"+"\n"+"\n");
+    }
+    if (fate_dl) {
+        await wait(1200);
+        out("Beginning Download of 'Fate' to '/home/root'"+"\n");
+        out("...................."+"\n");
+        out("Download Complete"+"\n"+"\n");
+    }
+    if (target_dl) {
+        await wait(1200);
+        out("Beginning Download of 'Target' to '/home/root'"+"\n");
+        out("...................."+"\n");
+        out("Download Complete"+"\n"+"\n");
+    }
+    if (inhibit_dl) {
+        await wait(1200);
+        out("Beginning Download of 'Inhibit' to '/home/root'"+"\n");
+        out("...................."+"\n");
+        out("Download Complete"+"\n"+"\n");
+    }
+    if (bruteforcer_dl) {
+        await wait(1200);
+        out("Beginning Download of 'bruteforcer' to '/home/root'"+"\n");
+        out("................................................."+"\n");
+        out("Download Complete"+"\n"+"\n");
+    }
+    if (john_dl) {
+        await wait(1200);
+        out("Beginning Download of 'john' to '/usr/john'"+"\n");
+        out("................................."+"\n");
+        out("Download Complete"+"\n"+"\n");
+    }
+}
+let tem;
+async function fileshow(file){if(!file)return out(`bash: cat: ${arg}: No such file or directory\n`);
+if (file == 1) {   
+        out("root:vNMODFBHf8c.Y:0:0:root:/home/root:/bin/bash"+"\n");
+        out("m101:r0AFJLDkYbcvM:100:100:m101:/home/m101:/bin/bash"+"\n");
+    }
+    if (file == 2) { await garbage(); }   
+    if (file == 3) { await garbage(); }   
+    if (file == 4) { await garbage(); }   
+    if (file == 5) { await garbage(); }   
+    if (file == 6) { await garbage(); }   
+
+    if (file == 7) {   
+        out("Welcome guest"+"\n");
+        out(""+"\n");
+        out("Your gateway is ready and equipped with the neccesary equipment"+"\n");
+        out("for your first lesson."+"\n");
+        out(""+"\n");
+        out("You first require root on this system to access the files"+"\n");
+        out("in the /home/root directory. Once you have aquired root you can"+"\n");
+        out("continue your career by accessing the Area 6 IRC channel thru"+"\n");
+        out("one of the tools you will find. Here you shall be able to gain"+"\n");
+        out("new exploits from other people and gain further missions."+"\n");
+        out(""+"\n");
+        out(""+"\n");
+        out("Good Luck"+"\n");
+        out(""+"\n");
+        out("---------------------------------------------------------------"+"\n");
+        out("Your Fate is decided....."+"\n");
+        out("~m101"+"\n");
+    }
+
+    if (file == 8) { await garbage(); }   
+
+    if (file == 9) {   
+        out("Congratulations on your pathetic hack, before i give you a real"+"\n");
+        out("mission, you will have to complete a series of simple hacks on"+"\n");
+        out("low security facilities."+"\n");
+        out(""+"\n");
+        out("I have with me enough data on your past to send you to jail for"+"\n");
+        out("for a very long time, i would suggest you do what i say, who"+"\n");
+        out("knows it may even be profitable for you."+"\n");
+        out(""+"\n");
+        out("To continue please telnet to irc.area-6.net:6667, you will come"+"\n");
+        out("in contact with an agent named harper, he will provide you with"+"\n");
+        out("the tools you require for the next hack. Your next target shall"+"\n");
+        out("be 203.59.0.206, gather your intelligence and gain root, DO NOT"+"\n");
+        out("forget to clear the logs or your career with me will come to"+"\n");
+        out("an abrupt stop and so shall your freedom..."+"\n");
+        out(""+"\n");
+        out(""+"\n");
+        out("---------------------------------------------------------------"+"\n");
+        out("Your Fate is decided....."+"\n");
+        out("~m101"+"\n");
+    }
+
+    if (file == 10) { await garbage(); }  
+    if (file == 11) { await garbage(); }  
+
+    
+
+    if (file == 12) {   
+        out("#Software: G6 FTPD Server"+"\n");
+        out("#Version: 5.2"+"\n");
+        out("#Date: 2001-12-13 05:45:03"+"\n");
+        out("2001-12-13 05:45:03 gateway.area-6.net 21 Failed Login Attempt"+"\n");
+        out("2001-12-13 05:47:03 gateway.area-6.net 21 Connection Closed by Foreign Host"+"\n");
+        out("2001-12-13 05:48:03 Segmentation Fault at 15DA:8E41"+"\n");
+    }
+
+    if (file == 13) { await garbage(); }  
+
+    if (file == 14) {   
+        out("root:jHzoJvdXqnMIg:0:0:root:/home/root:/bin/bash"+"\n");
+        out("ftp:zDBrEs6roRPCw:100:100:ftp:/home/ftp:/bin/bash"+"\n");
+    }
+
+    if (file == 15) {   
+        out("Congratulations on another script kiddie hack, nothing you have done"+"\n");
+        out("so far is even slightly impressive tho. This time you wont be given"+"\n");
+        out("a root exploit, you shall have to discover it yourself, you should"+"\n");
+        out("not find this hard, the system you are to break into has low"+"\n");
+        out("security but you will still have to deal with the logs. You are now"+"\n");
+        out("using Trinity as a shell to bounce your connections, later you shall"+"\n");
+        out("have to resort to more improved methods to do this."+"\n");
+        out(""+"\n");
+        out("The target ip is 116.233.142.168, break into it and gain root by any"+"\n");
+        out("meens possible, remember to do your research on what this server is"+"\n");
+        out("used for and what type of users access it. Good Luck."+"\n");
+        out("---------------------------------------------------------------------"+"\n");
+        out("Your Fate is decided....."+"\n");
+        out("~m101"+"\n");
+    }
+
+    if (file == 16) { await garbage(); }  
+
+    
+
+    if (file == 17) {   
+        out("root:*:0:0:root:/home/root:/bin/bash"+"\n");
+        out("ftp:*:100:100:ftp:/home/ftp:/bin/bash"+"\n");
+        out("games:*:100:100:ftp:/home/ftp:/bin/bash"+"\n");
+    }
+
+    if (file == 18) {   
+        out("#Software: Digital Tech FTPD Server"+"\n");
+        out("#Version: 2.6b4"+"\n");
+        out("2001-12-13 05:53:03 215.114.245.11 21 Host Connected"+"\n");
+        out("2001-12-13 05:53:33 215.114.245.11 21 Host Disconnected"+"\n");
+    }
+
+    if (file == 19) {   
+        out("Welcome to the Zion FTP and Game Server"+"\n");
+        out("All attempts to gain unauthorised access are logged"+"\n");
+        out(""+"\n");
+        out("The Games:"+"\n");
+        out("*Battleship*"+"\n");
+        out("Each player places their ships on an 8*8 grid."+"\n");
+    }
+
+    if (file == 20) {   
+        out("Welcome to the Zion FTP and Game Server"+"\n");
+        out("All attempts to gain unauthorised access are logged"+"\n");
+        out(""+"\n");
+        out("The Games:"+"\n");
+        out("*Battleship*"+"\n");
+        out("************"+"\n");
+        out("Each player places their ships on an 8*8 grid. Then"+"\n");
+        out("they take turns firing at the other player's ships. As the"+"\n");
+        out("players can't see each others' screens, the screen is erased"+"\n");
+        out("between turns and the player whose turn it is, is notified on"+"\n");
+        out("the screen. The grid to the left allows players to see their"+"\n");
+        out("opponents' progress."+"\n");
+        out("Keys:"+"\n");
+        out("Arrow Keys: move cursor"+"\n");
+        out("Enter     : Fire/Place ship"+"\n");
+        out("X,T,0     : Rotate a ship (when placing)"+"\n");
+        out("[MORE]"+"\n");
+        out("(press enter)"+"\n");
+        tem=await read();
+        out("*Warfare*"+"\n");
+        out("This game requires the players to enter speed and angle of"+"\n");
+        out("a tank's shell, the flight of which is then simulated. The"+"\n");
+        out("winner is the player who first hits their opponent's tank."+"\n");
+        out("***********"+"\n");
+        out("*Earthworm*"+"\n");
+        out("This is the classic Snake game. The player controls an"+"\n");
+        out("earthworm, which must move around without hitting blocks, itself,"+"\n");
+        out("or walls, and which has a limited time to live. The time"+"\n");
+        out("decreases every time the worm moves, and increases when the"+"\n");
+        out("worm eats a pixel."+"\n");
+        out("Arrow Keys: steer worm"+"\n");
+        out("ON        : exit the game"+"\n");
+        out("-X        : toggle sound (initially off)"+"\n");
+        out("[MORE]"+"\n");
+        out("(press enter)"+"\n");
+        tem=await read();
+        out("*************"+"\n");
+        out("*MineSweeper*"+"\n");
+        out("This is the same game, suitably modified, as on Windows computers."+"\n");
+        out("the player moves a cursor around, and uncovers squares. If a mine"+"\n");
+        out("is uncovered, the game ends. Otherwise the square will contain the"+"\n");
+        out("number of mines in the adjacent eight squares. This allows the"+"\n");
+        out("player to deduce the positions of the mines. Once a mine is known,"+"\n");
+        out("it may be marked to prevent it being accidentally uncovered."+"\n");
+        out("20 mines is easy, 30 is reasonable. The maximum ever scored,"+"\n");
+        out("to the author's knowledge, is 55."+"\n");
+        out("Shift+Arrow Keys : jump to the specified edge"+"\n");
+        out("ENTER: uncover square"+"\n");
+        out("X,T,0            : [un]mark a square"+"\n");
+        out("*MasterMind*"+"\n");
+        out("In this game the player must deduce a five-character code."+"\n");
+        out("[MORE]"+"\n");
+        out("(press enter)"+"\n");
+        tem=await read();
+        out("*Oracle*"+"\n");
+        out("Think of a question! Think your question loud and firmly!"+"\n");
+        out("Run the Oracle, and your calculator knows the answer!"+"\n");
+        out("(DO NOT TAKE THIS SERIOUSLY)"+"\n");
+    }
+
+    if (file == 21) { await garbage(); }  
+
+    
+
+    if (file == 22) {   
+        out("Congratulations on another hack, i hope you have learnt little from"+"\n");
+        out("that weak attempt, as Dead_Beat said this is you last hack before"+"\n");
+        out("the real missions start, i hope you last that long..."+"\n");
+        out(""+"\n");
+        out("I expect the next mission to be alot harder so i have kindely decided"+"\n");
+        out("to give you a little more information than usual, there is a program"+"\n");
+        out("in /usr/database, it is still being programmed but has suid root, you"+"\n");
+        out("are required to buffer overflow this, if you do not know how i"+"\n");
+        out("suggest some prior research or you shall be lost, jimmyj was also"+"\n");
+        out("kind enough to leave behind a unicode sender so you can send any"+"\n");
+        out("characters you like to the proggy, the source has also carelessly"+"\n");
+        out("been left there so you may wish to make use of this, the target"+"\n");
+        out("ip is 44.236.143.86, Good Luck..."+"\n");
+        out("---------------------------------------------------------------"+"\n");
+        out("Your Fate is decided....."+"\n");
+        out("~m101"+"\n");
+    }
+
+    if (file == 23) {   
+        out("main(int argc, char **argv)"+"\n");
+        out("{"+"\n");
+        out("let buf;"+"\n");
+        out("strcpy(buf,argv[1]);"+"\n");
+        out("the_shell()"+"\n");
+        out("}"+"\n");
+        out(""+"\n");
+        out("the_shell()"+"\n");
+        out("{"+"\n");
+        out("system('/bin/bash');"+"\n");
+        out("}"+"\n");
+    }
+
+    if (file == 24) {   
+        out("assembler code for function main:"+"\n");
+        out("Dump of <main>:       push   %ebp"+"\n");
+        out("0x8048501 <main+1>:     mov    %esp,%ebp"+"\n");
+        out("0x8048503 <main+3>:     sub    $0x18,%esp"+"\n");
+        out("0x8048506 <main+6>:     cmpl   $0x1,0x8(%ebp)"+"\n");
+        out("0x804850a <main+10>:    jg     0x804851c <main+28>"+"\n");
+        out("0x804850c <main+12>:    add    $0xfffffff4,%esp"+"\n");
+        out("0x804850f <main+15>:    push   $0x0"+"\n");
+        out("0x8048511 <main+17>:    call   0x80483e4 <exit>"+"\n");
+        out("0x8048516 <main+22>:    add    $0x10,%esp"+"\n");
+        out("0x8048519 <main+25>:    lea    0x0(%esi),%esi"+"\n");
+        out("0x804851c <main+28>:    add    $0xfffffff8,%esp"+"\n");
+        out("0x804851f <main+31>:    mov    0xc(%ebp),%eax"+"\n");
+        out("0x8048522 <main+34>:    add    $0x4,%eax"+"\n");
+        out("0x8048525 <main+37>:    mov    (%eax),%edx"+"\n");
+        out("0x8048527 <main+39>:    push   %edx"+"\n");
+        out("0x8048528 <main+40>:    lea    0xfffffff4(%ebp),%eax"+"\n");
+        out("0x804852b <main+43>:    push   %eax"+"\n");
+        out("0x804852c <main+44>:    call   0x80483b4 <strcpy>"+"\n");
+        out("0x8048531 <main+49>:    add    $0x10,%esp"+"\n");
+        out("0x8048534 <main+52>:    leave"+"\n");
+        out("0x8048535 <main+53>:    ret"+"\n");
+        out("0x8048536 <main+54>:    mov    %esi,%esi"+"\n");
+        out("End of assembler dump."+"\n");
+    }
+
+    if (file == 25) {   
+        out("assembler code for function the_shell:"+"\n");
+        out("Dump of <the_shell>:  push   %ebp"+"\n");
+        out("0x8048539 <the_shell+1>:        mov    %esp,%ebp"+"\n");
+        out("0x804853b <the_shell+3>:        sub    $0x8,%esp"+"\n");
+        out("0x804853e <the_shell+6>:        add    $0xfffffff4,%esp"+"\n");
+        out("0x8048541 <the_shell+9>:        push   $0x8048587"+"\n");
+        out("0x8048546 <the_shell+14>:       call   0x80483c4 <system>"+"\n");
+        out("0x804854b <the_shell+19>:       add    $0x10,%esp"+"\n");
+        out("0x804854e <the_shell+22>:       leave"+"\n");
+        out("0x804854f <the_shell+23>:       ret"+"\n");
+        out("End of assembler dump."+"\n");
+    }
+
+    if (file == 26) {   
+        if (unicodeSent) {
+            out("\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x90\\x38\\x85\\x04\\x08"+"\n");
+        } else {
+            await garbage();
+        }
+    }
+
+    if (file == 27) {   
+        out("Unicode Data Sender by jimmyj"+"\n");
+        out(""+"\n");
+        out("Please enter the desired hex value into the command line"+"\n");
+        out("and it will be sent to /usr/database/data."+"\n");
+        out("Example: unicode \\x90\\x50\\x43"+"\n");
+        out(""+"\n");
+        out("All data is entered thru the command line..."+"\n");
+    }
+
+    if (file == 28) {   
+        out("Congratulations on another hack, although your hack was somewhat more"+"\n");
+        out("difficult than any previous hack, i hope you found it enlightening."+"\n");
+        out("Your next target is 12.243.118.6, this is a real hack so you should"+"\n");
+        out("face alot more dificulty, Good Luck..."+"\n");
+        out("---------------------------------------------------------------"+"\n");
+        out("Your Fate is decided....."+"\n");
+        out("~m101"+"\n");
+    }
+
+    if (file == 29) {   
+        out("root:VaII5fRaI59:0:0:root:/home/root:/bin/bash"+"\n");
+        out("ftp:*:100:100:ftp:/home/ftp:/bin/bash"+"\n");
+    }
+}
+main();
+</script>
